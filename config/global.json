@@ -1,0 +1,10 @@
+{
+    "projectPrefix": "afv2",
+    "location": "eastus",
+    "adminUsername": "azureadmin",
+    "adminPassword": "Password1234!",
+    "vmSize": "Standard_B2s",
+    "allowedMgmtIps": [
+        "0.0.0.0/0"
+    ]
+}

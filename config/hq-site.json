@@ -1,0 +1,28 @@
+{
+    "siteName": "HQ",
+    "resourceGroupName": "rg-hq-01",
+    "vnetName": "vnet-hq-01",
+    "vnetCidr": "10.0.0.0/16",
+    "subnets": [
+        {
+            "name": "External",
+            "prefix": "10.0.1.0/24"
+        },
+        {
+            "name": "Internal",
+            "prefix": "10.0.2.0/24"
+        },
+        {
+            "name": "Hasync",
+            "prefix": "10.0.3.0/24"
+        },
+        {
+            "name": "Mgmt",
+            "prefix": "10.0.4.0/24"
+        },
+        {
+            "name": "Protected",
+            "prefix": "10.0.5.0/24"
+        }
+    ]
+}

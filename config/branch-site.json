@@ -1,0 +1,28 @@
+{
+    "siteName": "Branch",
+    "resourceGroupName": "rg-branch-01",
+    "vnetName": "vnet-branch-01",
+    "vnetCidr": "10.200.0.0/16",
+    "subnets": [
+        {
+            "name": "External",
+            "prefix": "10.200.1.0/24"
+        },
+        {
+            "name": "Internal",
+            "prefix": "10.200.2.0/24"
+        },
+        {
+            "name": "Hasync",
+            "prefix": "10.200.3.0/24"
+        },
+        {
+            "name": "Mgmt",
+            "prefix": "10.200.4.0/24"
+        },
+        {
+            "name": "Protected",
+            "prefix": "10.200.5.0/24"
+        }
+    ]
+}

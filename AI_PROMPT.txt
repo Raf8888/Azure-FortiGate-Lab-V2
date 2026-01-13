@@ -1,0 +1,32 @@
+# Prompt for Architecture Diagram Generation
+
+**Context:**
+I designed an Azure FortiGate Lab environment with a Hub-and-Spoke topology (HQ and Branch). I need a professional deployment diagram.
+
+**Entities:**
+1.  **Azure Region (East US)**
+    *   **Resource Group: rg-hq-01**
+        *   **VNET: vnet-hq-01 (10.0.0.0/16)**
+            *   Subnets: External (.1), Internal (.2), Hasync (.3), Mgmt (.4)
+        *   **Device: FortiGate HeadQuarters (VM)**
+            *   4 NICs connected to respective subnets.
+            *   Public IP on Mgmt & External.
+        *   **Device: Linux Test VM**
+            *   Connected to Internal Subnet.
+    *   **Resource Group: rg-branch-01**
+        *   **VNET: vnet-branch-01 (10.200.0.0/16)**
+            *   Subnets: External (.1), Internal (.2), Hasync (.3), Mgmt (.4)
+        *   **Device: FortiGate Branch (VM)**
+            *   4 NICs.
+        *   **Device: Linux Test VM**
+            *   Connected to Internal Subnet.
+
+**Connections:**
+- **Site-to-Site VPN** connecting HQ External Interface <-> Branch External Interface.
+- **User Laptop** connecting via SSL VPN to HQ External Interface.
+- **Management Access** via HTTPS/SSH to Mgmt IPs.
+
+**Style:**
+- Professional Cloud Architecture Diagram (Iso/Azure Icons).
+- Group resources by VNET.
+- Label Subnets and CIDRs clearly.
