@@ -4,7 +4,7 @@ param subnetId string
 param adminUsername string
 @secure()
 param adminPassword string
-param vmSize string = 'Standard_B1s'
+param vmSize string = 'Standard_D2s_v3'
 
 resource nic 'Microsoft.Network/networkInterfaces@2021-02-01' = {
   name: '${vmName}-nic'

@@ -1,0 +1,54 @@
+{
+    "contentVersion":  "1.0.0.0",
+    "$schema":  "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+    "parameters":  {
+                       "vnetCidr":  {
+                                        "value":  "10.0.0.0/16"
+                                    },
+                       "fgtImageSku":  {
+                                           "value":  "fortinet_fg-vm_payg_2023"
+                                       },
+                       "vnetName":  {
+                                        "value":  "vnet-hq-01"
+                                    },
+                       "adminUsername":  {
+                                             "value":  "azureadmin"
+                                         },
+                       "vmSize":  {
+                                      "value":  "Standard_B2s"
+                                  },
+                       "location":  {
+                                        "value":  "eastus"
+                                    },
+                       "adminPassword":  {
+                                             "value":  "Password1234!"
+                                         },
+                       "siteName":  {
+                                        "value":  "HQ"
+                                    },
+                       "subnets":  {
+                                       "value":  [
+                                                     {
+                                                         "name":  "External",
+                                                         "prefix":  "10.0.1.0/24"
+                                                     },
+                                                     {
+                                                         "name":  "Internal",
+                                                         "prefix":  "10.0.2.0/24"
+                                                     },
+                                                     {
+                                                         "name":  "Hasync",
+                                                         "prefix":  "10.0.3.0/24"
+                                                     },
+                                                     {
+                                                         "name":  "Mgmt",
+                                                         "prefix":  "10.0.4.0/24"
+                                                     },
+                                                     {
+                                                         "name":  "Protected",
+                                                         "prefix":  "10.0.5.0/24"
+                                                     }
+                                                 ]
+                                   }
+                   }
+}

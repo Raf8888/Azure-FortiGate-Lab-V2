@@ -1,6 +1,6 @@
 {
     "siteName": "HQ",
-    "resourceGroupName": "rg-hq-01",
+    "resourceGroupName": "rg-hq-02",
     "vnetName": "vnet-hq-01",
     "vnetCidr": "10.0.0.0/16",
     "subnets": [

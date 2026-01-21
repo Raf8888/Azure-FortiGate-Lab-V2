@@ -5,10 +5,10 @@ var globalConfig = loadJsonContent('../config/global.json')
 var hqConfig = loadJsonContent('../config/hq-site.json')
 var branchConfig = loadJsonContent('../config/branch-site.json')
 
-param location string = globalConfig.location
-param adminUsername string = globalConfig.adminUsername
-@secure()
-param adminPassword string = globalConfig.adminPassword
+// Use variables from config directly, do not use parameters for these if they come from JSON
+var location = globalConfig.location
+var adminUsername = globalConfig.adminUsername
+var adminPassword = globalConfig.adminPassword
 
 // --------------------------------------------------------
 // HQ Site Deployment
@@ -56,8 +56,6 @@ module hqFgt 'modules/fortigate.bicep' = {
     adminPassword: adminPassword
     imageSku: globalConfig.fgtImageSku
     subnetIds: hqSubnetIds
-    // We can inject basic config here or later via API
-    customData: '' 
   }
 }
 

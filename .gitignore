@@ -1,0 +1,18 @@
+# Azure FortiGate Lab .gitignore
+.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
+*.tfvars
+*.tfvars.json
+override.tf
+override.tf.json
+.terraform.lock.hcl
+.azure/
+.vscode/
+*.log
+bin/
+obj/
+publish/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,1209 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2018-05-01/subscriptionDeploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "_generator": {
+      "name": "bicep",
+      "version": "0.39.26.7824",
+      "templateHash": "15600287410182976941"
+    }
+  },
+  "variables": {
+    "$fxv#0": {
+      "projectPrefix": "afv2",
+      "location": "eastus",
+      "adminUsername": "azureadmin",
+      "adminPassword": "Password1234!",
+      "vmSize": "Standard_B2s",
+      "fgtImageSku": "fortinet_fg-vm_payg_2023",
+      "allowedMgmtIps": [
+        "0.0.0.0/0"
+      ]
+    },
+    "$fxv#1": {
+      "siteName": "HQ",
+      "resourceGroupName": "rg-hq-01",
+      "vnetName": "vnet-hq-01",
+      "vnetCidr": "10.0.0.0/16",
+      "subnets": [
+        {
+          "name": "External",
+          "prefix": "10.0.1.0/24"
+        },
+        {
+          "name": "Internal",
+          "prefix": "10.0.2.0/24"
+        },
+        {
+          "name": "Hasync",
+          "prefix": "10.0.3.0/24"
+        },
+        {
+          "name": "Mgmt",
+          "prefix": "10.0.4.0/24"
+        },
+        {
+          "name": "Protected",
+          "prefix": "10.0.5.0/24"
+        }
+      ]
+    },
+    "$fxv#2": {
+      "siteName": "Branch",
+      "resourceGroupName": "rg-branch-01",
+      "vnetName": "vnet-branch-01",
+      "vnetCidr": "10.200.0.0/16",
+      "subnets": [
+        {
+          "name": "External",
+          "prefix": "10.200.1.0/24"
+        },
+        {
+          "name": "Internal",
+          "prefix": "10.200.2.0/24"
+        },
+        {
+          "name": "Hasync",
+          "prefix": "10.200.3.0/24"
+        },
+        {
+          "name": "Mgmt",
+          "prefix": "10.200.4.0/24"
+        },
+        {
+          "name": "Protected",
+          "prefix": "10.200.5.0/24"
+        }
+      ]
+    },
+    "globalConfig": "[variables('$fxv#0')]",
+    "hqConfig": "[variables('$fxv#1')]",
+    "branchConfig": "[variables('$fxv#2')]",
+    "location": "[variables('globalConfig').location]",
+    "adminUsername": "[variables('globalConfig').adminUsername]",
+    "adminPassword": "[variables('globalConfig').adminPassword]",
+    "hqSubnetIds": {
+      "external": "[resourceId(variables('hqConfig').resourceGroupName, 'Microsoft.Network/virtualNetworks/subnets', variables('hqConfig').vnetName, 'External')]",
+      "internal": "[resourceId(variables('hqConfig').resourceGroupName, 'Microsoft.Network/virtualNetworks/subnets', variables('hqConfig').vnetName, 'Internal')]",
+      "hasync": "[resourceId(variables('hqConfig').resourceGroupName, 'Microsoft.Network/virtualNetworks/subnets', variables('hqConfig').vnetName, 'Hasync')]",
+      "mgmt": "[resourceId(variables('hqConfig').resourceGroupName, 'Microsoft.Network/virtualNetworks/subnets', variables('hqConfig').vnetName, 'Mgmt')]"
+    },
+    "branchSubnetIds": {
+      "external": "[resourceId(variables('branchConfig').resourceGroupName, 'Microsoft.Network/virtualNetworks/subnets', variables('branchConfig').vnetName, 'External')]",
+      "internal": "[resourceId(variables('branchConfig').resourceGroupName, 'Microsoft.Network/virtualNetworks/subnets', variables('branchConfig').vnetName, 'Internal')]",
+      "hasync": "[resourceId(variables('branchConfig').resourceGroupName, 'Microsoft.Network/virtualNetworks/subnets', variables('branchConfig').vnetName, 'Hasync')]",
+      "mgmt": "[resourceId(variables('branchConfig').resourceGroupName, 'Microsoft.Network/virtualNetworks/subnets', variables('branchConfig').vnetName, 'Mgmt')]"
+    }
+  },
+  "resources": [
+    {
+      "type": "Microsoft.Resources/resourceGroups",
+      "apiVersion": "2021-04-01",
+      "name": "[variables('hqConfig').resourceGroupName]",
+      "location": "[variables('location')]"
+    },
+    {
+      "type": "Microsoft.Resources/resourceGroups",
+      "apiVersion": "2021-04-01",
+      "name": "[variables('branchConfig').resourceGroupName]",
+      "location": "[variables('location')]"
+    },
+    {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "hq-network-deploy",
+      "resourceGroup": "[variables('hqConfig').resourceGroupName]",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "location": {
+            "value": "[variables('location')]"
+          },
+          "vnetName": {
+            "value": "[variables('hqConfig').vnetName]"
+          },
+          "vnetAddressPrefix": {
+            "value": "[variables('hqConfig').vnetCidr]"
+          },
+          "subnets": {
+            "value": "[variables('hqConfig').subnets]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.39.26.7824",
+              "templateHash": "16768588847946374500"
+            }
+          },
+          "parameters": {
+            "location": {
+              "type": "string"
+            },
+            "vnetName": {
+              "type": "string"
+            },
+            "vnetAddressPrefix": {
+              "type": "string"
+            },
+            "subnets": {
+              "type": "array"
+            }
+          },
+          "resources": [
+            {
+              "copy": {
+                "name": "nsgs",
+                "count": "[length(parameters('subnets'))]"
+              },
+              "type": "Microsoft.Network/networkSecurityGroups",
+              "apiVersion": "2021-02-01",
+              "name": "[format('nsg-{0}-{1}', parameters('subnets')[copyIndex()].name, parameters('vnetName'))]",
+              "location": "[parameters('location')]",
+              "properties": {
+                "securityRules": [
+                  {
+                    "name": "AllowAllInbound",
+                    "properties": {
+                      "priority": 100,
+                      "direction": "Inbound",
+                      "access": "Allow",
+                      "protocol": "*",
+                      "sourcePortRange": "*",
+                      "destinationPortRange": "*",
+                      "sourceAddressPrefix": "*",
+                      "destinationAddressPrefix": "*"
+                    }
+                  },
+                  {
+                    "name": "AllowAllOutbound",
+                    "properties": {
+                      "priority": 100,
+                      "direction": "Outbound",
+                      "access": "Allow",
+                      "protocol": "*",
+                      "sourcePortRange": "*",
+                      "destinationPortRange": "*",
+                      "sourceAddressPrefix": "*",
+                      "destinationAddressPrefix": "*"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "type": "Microsoft.Network/virtualNetworks",
+              "apiVersion": "2021-02-01",
+              "name": "[parameters('vnetName')]",
+              "location": "[parameters('location')]",
+              "properties": {
+                "copy": [
+                  {
+                    "name": "subnets",
+                    "count": "[length(parameters('subnets'))]",
+                    "input": {
+                      "name": "[parameters('subnets')[copyIndex('subnets')].name]",
+                      "properties": {
+                        "addressPrefix": "[parameters('subnets')[copyIndex('subnets')].prefix]",
+                        "networkSecurityGroup": {
+                          "id": "[resourceId('Microsoft.Network/networkSecurityGroups', format('nsg-{0}-{1}', parameters('subnets')[copyIndex('subnets')].name, parameters('vnetName')))]"
+                        }
+                      }
+                    }
+                  }
+                ],
+                "addressSpace": {
+                  "addressPrefixes": [
+                    "[parameters('vnetAddressPrefix')]"
+                  ]
+                }
+              },
+              "dependsOn": [
+                "nsgs"
+              ]
+            }
+          ],
+          "outputs": {
+            "vnetId": {
+              "type": "string",
+              "value": "[resourceId('Microsoft.Network/virtualNetworks', parameters('vnetName'))]"
+            },
+            "vnetName": {
+              "type": "string",
+              "value": "[parameters('vnetName')]"
+            }
+          }
+        }
+      },
+      "dependsOn": [
+        "[subscriptionResourceId('Microsoft.Resources/resourceGroups', variables('hqConfig').resourceGroupName)]"
+      ]
+    },
+    {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "hq-fgt-deploy",
+      "resourceGroup": "[variables('hqConfig').resourceGroupName]",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "location": {
+            "value": "[variables('location')]"
+          },
+          "vmName": {
+            "value": "fgt-hq-01"
+          },
+          "adminUsername": {
+            "value": "[variables('adminUsername')]"
+          },
+          "adminPassword": {
+            "value": "[variables('adminPassword')]"
+          },
+          "imageSku": {
+            "value": "[variables('globalConfig').fgtImageSku]"
+          },
+          "subnetIds": {
+            "value": "[variables('hqSubnetIds')]"
+          },
+          "customData": {
+            "value": ""
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.39.26.7824",
+              "templateHash": "10793737606138931426"
+            }
+          },
+          "parameters": {
+            "location": {
+              "type": "string"
+            },
+            "vmName": {
+              "type": "string"
+            },
+            "adminUsername": {
+              "type": "string"
+            },
+            "adminPassword": {
+              "type": "securestring"
+            },
+            "imageSku": {
+              "type": "string",
+              "defaultValue": "fortinet_fg-vm_payg_2023"
+            },
+            "vmSize": {
+              "type": "string",
+              "defaultValue": "Standard_F4s_v2"
+            },
+            "subnetIds": {
+              "type": "object"
+            },
+            "customData": {
+              "type": "string",
+              "defaultValue": ""
+            }
+          },
+          "resources": [
+            {
+              "type": "Microsoft.Network/publicIPAddresses",
+              "apiVersion": "2021-02-01",
+              "name": "[format('{0}-pip-mgmt', parameters('vmName'))]",
+              "location": "[parameters('location')]",
+              "sku": {
+                "name": "Standard"
+              },
+              "properties": {
+                "publicIPAllocationMethod": "Static"
+              }
+            },
+            {
+              "type": "Microsoft.Network/publicIPAddresses",
+              "apiVersion": "2021-02-01",
+              "name": "[format('{0}-pip-ext', parameters('vmName'))]",
+              "location": "[parameters('location')]",
+              "sku": {
+                "name": "Standard"
+              },
+              "properties": {
+                "publicIPAllocationMethod": "Static"
+              }
+            },
+            {
+              "type": "Microsoft.Network/networkInterfaces",
+              "apiVersion": "2021-02-01",
+              "name": "[format('{0}-nic-ext', parameters('vmName'))]",
+              "location": "[parameters('location')]",
+              "properties": {
+                "ipConfigurations": [
+                  {
+                    "name": "ipconfig1",
+                    "properties": {
+                      "privateIPAllocationMethod": "Dynamic",
+                      "publicIPAddress": {
+                        "id": "[resourceId('Microsoft.Network/publicIPAddresses', format('{0}-pip-ext', parameters('vmName')))]"
+                      },
+                      "subnet": {
+                        "id": "[parameters('subnetIds').external]"
+                      }
+                    }
+                  }
+                ],
+                "enableIPForwarding": true
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Network/publicIPAddresses', format('{0}-pip-ext', parameters('vmName')))]"
+              ]
+            },
+            {
+              "type": "Microsoft.Network/networkInterfaces",
+              "apiVersion": "2021-02-01",
+              "name": "[format('{0}-nic-int', parameters('vmName'))]",
+              "location": "[parameters('location')]",
+              "properties": {
+                "ipConfigurations": [
+                  {
+                    "name": "ipconfig1",
+                    "properties": {
+                      "privateIPAllocationMethod": "Dynamic",
+                      "subnet": {
+                        "id": "[parameters('subnetIds').internal]"
+                      }
+                    }
+                  }
+                ],
+                "enableIPForwarding": true
+              }
+            },
+            {
+              "type": "Microsoft.Network/networkInterfaces",
+              "apiVersion": "2021-02-01",
+              "name": "[format('{0}-nic-hasync', parameters('vmName'))]",
+              "location": "[parameters('location')]",
+              "properties": {
+                "ipConfigurations": [
+                  {
+                    "name": "ipconfig1",
+                    "properties": {
+                      "privateIPAllocationMethod": "Dynamic",
+                      "subnet": {
+                        "id": "[parameters('subnetIds').hasync]"
+                      }
+                    }
+                  }
+                ],
+                "enableIPForwarding": true
+              }
+            },
+            {
+              "type": "Microsoft.Network/networkInterfaces",
+              "apiVersion": "2021-02-01",
+              "name": "[format('{0}-nic-mgmt', parameters('vmName'))]",
+              "location": "[parameters('location')]",
+              "properties": {
+                "ipConfigurations": [
+                  {
+                    "name": "ipconfig1",
+                    "properties": {
+                      "privateIPAllocationMethod": "Dynamic",
+                      "publicIPAddress": {
+                        "id": "[resourceId('Microsoft.Network/publicIPAddresses', format('{0}-pip-mgmt', parameters('vmName')))]"
+                      },
+                      "subnet": {
+                        "id": "[parameters('subnetIds').mgmt]"
+                      }
+                    }
+                  }
+                ],
+                "enableIPForwarding": true
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Network/publicIPAddresses', format('{0}-pip-mgmt', parameters('vmName')))]"
+              ]
+            },
+            {
+              "type": "Microsoft.Compute/virtualMachines",
+              "apiVersion": "2021-03-01",
+              "name": "[parameters('vmName')]",
+              "location": "[parameters('location')]",
+              "plan": {
+                "name": "[parameters('imageSku')]",
+                "product": "fortinet_fortigate-vm_v5",
+                "publisher": "fortinet"
+              },
+              "properties": {
+                "hardwareProfile": {
+                  "vmSize": "[parameters('vmSize')]"
+                },
+                "osProfile": {
+                  "computerName": "[parameters('vmName')]",
+                  "adminUsername": "[parameters('adminUsername')]",
+                  "adminPassword": "[parameters('adminPassword')]",
+                  "customData": "[if(not(empty(parameters('customData'))), base64(parameters('customData')), null())]"
+                },
+                "storageProfile": {
+                  "imageReference": {
+                    "publisher": "fortinet",
+                    "offer": "fortinet_fortigate-vm_v5",
+                    "sku": "[parameters('imageSku')]",
+                    "version": "latest"
+                  },
+                  "osDisk": {
+                    "createOption": "FromImage"
+                  }
+                },
+                "networkProfile": {
+                  "networkInterfaces": [
+                    {
+                      "id": "[resourceId('Microsoft.Network/networkInterfaces', format('{0}-nic-ext', parameters('vmName')))]",
+                      "properties": {
+                        "primary": true
+                      }
+                    },
+                    {
+                      "id": "[resourceId('Microsoft.Network/networkInterfaces', format('{0}-nic-int', parameters('vmName')))]"
+                    },
+                    {
+                      "id": "[resourceId('Microsoft.Network/networkInterfaces', format('{0}-nic-hasync', parameters('vmName')))]"
+                    },
+                    {
+                      "id": "[resourceId('Microsoft.Network/networkInterfaces', format('{0}-nic-mgmt', parameters('vmName')))]"
+                    }
+                  ]
+                }
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Network/networkInterfaces', format('{0}-nic-ext', parameters('vmName')))]",
+                "[resourceId('Microsoft.Network/networkInterfaces', format('{0}-nic-hasync', parameters('vmName')))]",
+                "[resourceId('Microsoft.Network/networkInterfaces', format('{0}-nic-int', parameters('vmName')))]",
+                "[resourceId('Microsoft.Network/networkInterfaces', format('{0}-nic-mgmt', parameters('vmName')))]"
+              ]
+            }
+          ],
+          "outputs": {
+            "publicIpMgmt": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.Network/publicIPAddresses', format('{0}-pip-mgmt', parameters('vmName'))), '2021-02-01').ipAddress]"
+            },
+            "publicIpExt": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.Network/publicIPAddresses', format('{0}-pip-ext', parameters('vmName'))), '2021-02-01').ipAddress]"
+            },
+            "vmId": {
+              "type": "string",
+              "value": "[resourceId('Microsoft.Compute/virtualMachines', parameters('vmName'))]"
+            }
+          }
+        }
+      },
+      "dependsOn": [
+        "[extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('hqConfig').resourceGroupName), 'Microsoft.Resources/deployments', 'hq-network-deploy')]",
+        "[subscriptionResourceId('Microsoft.Resources/resourceGroups', variables('hqConfig').resourceGroupName)]"
+      ]
+    },
+    {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "hq-vm-deploy",
+      "resourceGroup": "[variables('hqConfig').resourceGroupName]",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "location": {
+            "value": "[variables('location')]"
+          },
+          "vmName": {
+            "value": "vm-hq-01"
+          },
+          "subnetId": {
+            "value": "[variables('hqSubnetIds').internal]"
+          },
+          "adminUsername": {
+            "value": "[variables('adminUsername')]"
+          },
+          "adminPassword": {
+            "value": "[variables('adminPassword')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.39.26.7824",
+              "templateHash": "13765620047114327573"
+            }
+          },
+          "parameters": {
+            "location": {
+              "type": "string"
+            },
+            "vmName": {
+              "type": "string"
+            },
+            "subnetId": {
+              "type": "string"
+            },
+            "adminUsername": {
+              "type": "string"
+            },
+            "adminPassword": {
+              "type": "securestring"
+            },
+            "vmSize": {
+              "type": "string",
+              "defaultValue": "Standard_B1s"
+            }
+          },
+          "resources": [
+            {
+              "type": "Microsoft.Network/networkInterfaces",
+              "apiVersion": "2021-02-01",
+              "name": "[format('{0}-nic', parameters('vmName'))]",
+              "location": "[parameters('location')]",
+              "properties": {
+                "ipConfigurations": [
+                  {
+                    "name": "ipconfig1",
+                    "properties": {
+                      "privateIPAllocationMethod": "Dynamic",
+                      "subnet": {
+                        "id": "[parameters('subnetId')]"
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "type": "Microsoft.Compute/virtualMachines",
+              "apiVersion": "2021-03-01",
+              "name": "[parameters('vmName')]",
+              "location": "[parameters('location')]",
+              "properties": {
+                "hardwareProfile": {
+                  "vmSize": "[parameters('vmSize')]"
+                },
+                "osProfile": {
+                  "computerName": "[parameters('vmName')]",
+                  "adminUsername": "[parameters('adminUsername')]",
+                  "adminPassword": "[parameters('adminPassword')]",
+                  "linuxConfiguration": {
+                    "disablePasswordAuthentication": false
+                  }
+                },
+                "storageProfile": {
+                  "imageReference": {
+                    "publisher": "Canonical",
+                    "offer": "UbuntuServer",
+                    "sku": "18.04-LTS",
+                    "version": "latest"
+                  },
+                  "osDisk": {
+                    "createOption": "FromImage",
+                    "managedDisk": {
+                      "storageAccountType": "Standard_LRS"
+                    }
+                  }
+                },
+                "networkProfile": {
+                  "networkInterfaces": [
+                    {
+                      "id": "[resourceId('Microsoft.Network/networkInterfaces', format('{0}-nic', parameters('vmName')))]"
+                    }
+                  ]
+                }
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Network/networkInterfaces', format('{0}-nic', parameters('vmName')))]"
+              ]
+            }
+          ],
+          "outputs": {
+            "privateIp": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.Network/networkInterfaces', format('{0}-nic', parameters('vmName'))), '2021-02-01').ipConfigurations[0].properties.privateIPAddress]"
+            },
+            "vmId": {
+              "type": "string",
+              "value": "[resourceId('Microsoft.Compute/virtualMachines', parameters('vmName'))]"
+            }
+          }
+        }
+      },
+      "dependsOn": [
+        "[extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('hqConfig').resourceGroupName), 'Microsoft.Resources/deployments', 'hq-network-deploy')]",
+        "[subscriptionResourceId('Microsoft.Resources/resourceGroups', variables('hqConfig').resourceGroupName)]"
+      ]
+    },
+    {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "branch-network-deploy",
+      "resourceGroup": "[variables('branchConfig').resourceGroupName]",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "location": {
+            "value": "[variables('location')]"
+          },
+          "vnetName": {
+            "value": "[variables('branchConfig').vnetName]"
+          },
+          "vnetAddressPrefix": {
+            "value": "[variables('branchConfig').vnetCidr]"
+          },
+          "subnets": {
+            "value": "[variables('branchConfig').subnets]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.39.26.7824",
+              "templateHash": "16768588847946374500"
+            }
+          },
+          "parameters": {
+            "location": {
+              "type": "string"
+            },
+            "vnetName": {
+              "type": "string"
+            },
+            "vnetAddressPrefix": {
+              "type": "string"
+            },
+            "subnets": {
+              "type": "array"
+            }
+          },
+          "resources": [
+            {
+              "copy": {
+                "name": "nsgs",
+                "count": "[length(parameters('subnets'))]"
+              },
+              "type": "Microsoft.Network/networkSecurityGroups",
+              "apiVersion": "2021-02-01",
+              "name": "[format('nsg-{0}-{1}', parameters('subnets')[copyIndex()].name, parameters('vnetName'))]",
+              "location": "[parameters('location')]",
+              "properties": {
+                "securityRules": [
+                  {
+                    "name": "AllowAllInbound",
+                    "properties": {
+                      "priority": 100,
+                      "direction": "Inbound",
+                      "access": "Allow",
+                      "protocol": "*",
+                      "sourcePortRange": "*",
+                      "destinationPortRange": "*",
+                      "sourceAddressPrefix": "*",
+                      "destinationAddressPrefix": "*"
+                    }
+                  },
+                  {
+                    "name": "AllowAllOutbound",
+                    "properties": {
+                      "priority": 100,
+                      "direction": "Outbound",
+                      "access": "Allow",
+                      "protocol": "*",
+                      "sourcePortRange": "*",
+                      "destinationPortRange": "*",
+                      "sourceAddressPrefix": "*",
+                      "destinationAddressPrefix": "*"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "type": "Microsoft.Network/virtualNetworks",
+              "apiVersion": "2021-02-01",
+              "name": "[parameters('vnetName')]",
+              "location": "[parameters('location')]",
+              "properties": {
+                "copy": [
+                  {
+                    "name": "subnets",
+                    "count": "[length(parameters('subnets'))]",
+                    "input": {
+                      "name": "[parameters('subnets')[copyIndex('subnets')].name]",
+                      "properties": {
+                        "addressPrefix": "[parameters('subnets')[copyIndex('subnets')].prefix]",
+                        "networkSecurityGroup": {
+                          "id": "[resourceId('Microsoft.Network/networkSecurityGroups', format('nsg-{0}-{1}', parameters('subnets')[copyIndex('subnets')].name, parameters('vnetName')))]"
+                        }
+                      }
+                    }
+                  }
+                ],
+                "addressSpace": {
+                  "addressPrefixes": [
+                    "[parameters('vnetAddressPrefix')]"
+                  ]
+                }
+              },
+              "dependsOn": [
+                "nsgs"
+              ]
+            }
+          ],
+          "outputs": {
+            "vnetId": {
+              "type": "string",
+              "value": "[resourceId('Microsoft.Network/virtualNetworks', parameters('vnetName'))]"
+            },
+            "vnetName": {
+              "type": "string",
+              "value": "[parameters('vnetName')]"
+            }
+          }
+        }
+      },
+      "dependsOn": [
+        "[subscriptionResourceId('Microsoft.Resources/resourceGroups', variables('branchConfig').resourceGroupName)]"
+      ]
+    },
+    {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "branch-fgt-deploy",
+      "resourceGroup": "[variables('branchConfig').resourceGroupName]",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "location": {
+            "value": "[variables('location')]"
+          },
+          "vmName": {
+            "value": "fgt-branch-01"
+          },
+          "adminUsername": {
+            "value": "[variables('adminUsername')]"
+          },
+          "adminPassword": {
+            "value": "[variables('adminPassword')]"
+          },
+          "imageSku": {
+            "value": "[variables('globalConfig').fgtImageSku]"
+          },
+          "subnetIds": {
+            "value": "[variables('branchSubnetIds')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.39.26.7824",
+              "templateHash": "10793737606138931426"
+            }
+          },
+          "parameters": {
+            "location": {
+              "type": "string"
+            },
+            "vmName": {
+              "type": "string"
+            },
+            "adminUsername": {
+              "type": "string"
+            },
+            "adminPassword": {
+              "type": "securestring"
+            },
+            "imageSku": {
+              "type": "string",
+              "defaultValue": "fortinet_fg-vm_payg_2023"
+            },
+            "vmSize": {
+              "type": "string",
+              "defaultValue": "Standard_F4s_v2"
+            },
+            "subnetIds": {
+              "type": "object"
+            },
+            "customData": {
+              "type": "string",
+              "defaultValue": ""
+            }
+          },
+          "resources": [
+            {
+              "type": "Microsoft.Network/publicIPAddresses",
+              "apiVersion": "2021-02-01",
+              "name": "[format('{0}-pip-mgmt', parameters('vmName'))]",
+              "location": "[parameters('location')]",
+              "sku": {
+                "name": "Standard"
+              },
+              "properties": {
+                "publicIPAllocationMethod": "Static"
+              }
+            },
+            {
+              "type": "Microsoft.Network/publicIPAddresses",
+              "apiVersion": "2021-02-01",
+              "name": "[format('{0}-pip-ext', parameters('vmName'))]",
+              "location": "[parameters('location')]",
+              "sku": {
+                "name": "Standard"
+              },
+              "properties": {
+                "publicIPAllocationMethod": "Static"
+              }
+            },
+            {
+              "type": "Microsoft.Network/networkInterfaces",
+              "apiVersion": "2021-02-01",
+              "name": "[format('{0}-nic-ext', parameters('vmName'))]",
+              "location": "[parameters('location')]",
+              "properties": {
+                "ipConfigurations": [
+                  {
+                    "name": "ipconfig1",
+                    "properties": {
+                      "privateIPAllocationMethod": "Dynamic",
+                      "publicIPAddress": {
+                        "id": "[resourceId('Microsoft.Network/publicIPAddresses', format('{0}-pip-ext', parameters('vmName')))]"
+                      },
+                      "subnet": {
+                        "id": "[parameters('subnetIds').external]"
+                      }
+                    }
+                  }
+                ],
+                "enableIPForwarding": true
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Network/publicIPAddresses', format('{0}-pip-ext', parameters('vmName')))]"
+              ]
+            },
+            {
+              "type": "Microsoft.Network/networkInterfaces",
+              "apiVersion": "2021-02-01",
+              "name": "[format('{0}-nic-int', parameters('vmName'))]",
+              "location": "[parameters('location')]",
+              "properties": {
+                "ipConfigurations": [
+                  {
+                    "name": "ipconfig1",
+                    "properties": {
+                      "privateIPAllocationMethod": "Dynamic",
+                      "subnet": {
+                        "id": "[parameters('subnetIds').internal]"
+                      }
+                    }
+                  }
+                ],
+                "enableIPForwarding": true
+              }
+            },
+            {
+              "type": "Microsoft.Network/networkInterfaces",
+              "apiVersion": "2021-02-01",
+              "name": "[format('{0}-nic-hasync', parameters('vmName'))]",
+              "location": "[parameters('location')]",
+              "properties": {
+                "ipConfigurations": [
+                  {
+                    "name": "ipconfig1",
+                    "properties": {
+                      "privateIPAllocationMethod": "Dynamic",
+                      "subnet": {
+                        "id": "[parameters('subnetIds').hasync]"
+                      }
+                    }
+                  }
+                ],
+                "enableIPForwarding": true
+              }
+            },
+            {
+              "type": "Microsoft.Network/networkInterfaces",
+              "apiVersion": "2021-02-01",
+              "name": "[format('{0}-nic-mgmt', parameters('vmName'))]",
+              "location": "[parameters('location')]",
+              "properties": {
+                "ipConfigurations": [
+                  {
+                    "name": "ipconfig1",
+                    "properties": {
+                      "privateIPAllocationMethod": "Dynamic",
+                      "publicIPAddress": {
+                        "id": "[resourceId('Microsoft.Network/publicIPAddresses', format('{0}-pip-mgmt', parameters('vmName')))]"
+                      },
+                      "subnet": {
+                        "id": "[parameters('subnetIds').mgmt]"
+                      }
+                    }
+                  }
+                ],
+                "enableIPForwarding": true
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Network/publicIPAddresses', format('{0}-pip-mgmt', parameters('vmName')))]"
+              ]
+            },
+            {
+              "type": "Microsoft.Compute/virtualMachines",
+              "apiVersion": "2021-03-01",
+              "name": "[parameters('vmName')]",
+              "location": "[parameters('location')]",
+              "plan": {
+                "name": "[parameters('imageSku')]",
+                "product": "fortinet_fortigate-vm_v5",
+                "publisher": "fortinet"
+              },
+              "properties": {
+                "hardwareProfile": {
+                  "vmSize": "[parameters('vmSize')]"
+                },
+                "osProfile": {
+                  "computerName": "[parameters('vmName')]",
+                  "adminUsername": "[parameters('adminUsername')]",
+                  "adminPassword": "[parameters('adminPassword')]",
+                  "customData": "[if(not(empty(parameters('customData'))), base64(parameters('customData')), null())]"
+                },
+                "storageProfile": {
+                  "imageReference": {
+                    "publisher": "fortinet",
+                    "offer": "fortinet_fortigate-vm_v5",
+                    "sku": "[parameters('imageSku')]",
+                    "version": "latest"
+                  },
+                  "osDisk": {
+                    "createOption": "FromImage"
+                  }
+                },
+                "networkProfile": {
+                  "networkInterfaces": [
+                    {
+                      "id": "[resourceId('Microsoft.Network/networkInterfaces', format('{0}-nic-ext', parameters('vmName')))]",
+                      "properties": {
+                        "primary": true
+                      }
+                    },
+                    {
+                      "id": "[resourceId('Microsoft.Network/networkInterfaces', format('{0}-nic-int', parameters('vmName')))]"
+                    },
+                    {
+                      "id": "[resourceId('Microsoft.Network/networkInterfaces', format('{0}-nic-hasync', parameters('vmName')))]"
+                    },
+                    {
+                      "id": "[resourceId('Microsoft.Network/networkInterfaces', format('{0}-nic-mgmt', parameters('vmName')))]"
+                    }
+                  ]
+                }
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Network/networkInterfaces', format('{0}-nic-ext', parameters('vmName')))]",
+                "[resourceId('Microsoft.Network/networkInterfaces', format('{0}-nic-hasync', parameters('vmName')))]",
+                "[resourceId('Microsoft.Network/networkInterfaces', format('{0}-nic-int', parameters('vmName')))]",
+                "[resourceId('Microsoft.Network/networkInterfaces', format('{0}-nic-mgmt', parameters('vmName')))]"
+              ]
+            }
+          ],
+          "outputs": {
+            "publicIpMgmt": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.Network/publicIPAddresses', format('{0}-pip-mgmt', parameters('vmName'))), '2021-02-01').ipAddress]"
+            },
+            "publicIpExt": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.Network/publicIPAddresses', format('{0}-pip-ext', parameters('vmName'))), '2021-02-01').ipAddress]"
+            },
+            "vmId": {
+              "type": "string",
+              "value": "[resourceId('Microsoft.Compute/virtualMachines', parameters('vmName'))]"
+            }
+          }
+        }
+      },
+      "dependsOn": [
+        "[extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('branchConfig').resourceGroupName), 'Microsoft.Resources/deployments', 'branch-network-deploy')]",
+        "[subscriptionResourceId('Microsoft.Resources/resourceGroups', variables('branchConfig').resourceGroupName)]"
+      ]
+    },
+    {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "branch-vm-deploy",
+      "resourceGroup": "[variables('branchConfig').resourceGroupName]",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "location": {
+            "value": "[variables('location')]"
+          },
+          "vmName": {
+            "value": "vm-branch-01"
+          },
+          "subnetId": {
+            "value": "[variables('branchSubnetIds').internal]"
+          },
+          "adminUsername": {
+            "value": "[variables('adminUsername')]"
+          },
+          "adminPassword": {
+            "value": "[variables('adminPassword')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.39.26.7824",
+              "templateHash": "13765620047114327573"
+            }
+          },
+          "parameters": {
+            "location": {
+              "type": "string"
+            },
+            "vmName": {
+              "type": "string"
+            },
+            "subnetId": {
+              "type": "string"
+            },
+            "adminUsername": {
+              "type": "string"
+            },
+            "adminPassword": {
+              "type": "securestring"
+            },
+            "vmSize": {
+              "type": "string",
+              "defaultValue": "Standard_B1s"
+            }
+          },
+          "resources": [
+            {
+              "type": "Microsoft.Network/networkInterfaces",
+              "apiVersion": "2021-02-01",
+              "name": "[format('{0}-nic', parameters('vmName'))]",
+              "location": "[parameters('location')]",
+              "properties": {
+                "ipConfigurations": [
+                  {
+                    "name": "ipconfig1",
+                    "properties": {
+                      "privateIPAllocationMethod": "Dynamic",
+                      "subnet": {
+                        "id": "[parameters('subnetId')]"
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "type": "Microsoft.Compute/virtualMachines",
+              "apiVersion": "2021-03-01",
+              "name": "[parameters('vmName')]",
+              "location": "[parameters('location')]",
+              "properties": {
+                "hardwareProfile": {
+                  "vmSize": "[parameters('vmSize')]"
+                },
+                "osProfile": {
+                  "computerName": "[parameters('vmName')]",
+                  "adminUsername": "[parameters('adminUsername')]",
+                  "adminPassword": "[parameters('adminPassword')]",
+                  "linuxConfiguration": {
+                    "disablePasswordAuthentication": false
+                  }
+                },
+                "storageProfile": {
+                  "imageReference": {
+                    "publisher": "Canonical",
+                    "offer": "UbuntuServer",
+                    "sku": "18.04-LTS",
+                    "version": "latest"
+                  },
+                  "osDisk": {
+                    "createOption": "FromImage",
+                    "managedDisk": {
+                      "storageAccountType": "Standard_LRS"
+                    }
+                  }
+                },
+                "networkProfile": {
+                  "networkInterfaces": [
+                    {
+                      "id": "[resourceId('Microsoft.Network/networkInterfaces', format('{0}-nic', parameters('vmName')))]"
+                    }
+                  ]
+                }
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Network/networkInterfaces', format('{0}-nic', parameters('vmName')))]"
+              ]
+            }
+          ],
+          "outputs": {
+            "privateIp": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.Network/networkInterfaces', format('{0}-nic', parameters('vmName'))), '2021-02-01').ipConfigurations[0].properties.privateIPAddress]"
+            },
+            "vmId": {
+              "type": "string",
+              "value": "[resourceId('Microsoft.Compute/virtualMachines', parameters('vmName'))]"
+            }
+          }
+        }
+      },
+      "dependsOn": [
+        "[extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('branchConfig').resourceGroupName), 'Microsoft.Resources/deployments', 'branch-network-deploy')]",
+        "[subscriptionResourceId('Microsoft.Resources/resourceGroups', variables('branchConfig').resourceGroupName)]"
+      ]
+    }
+  ],
+  "outputs": {
+    "hqFgtMgmtIp": {
+      "type": "string",
+      "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('hqConfig').resourceGroupName), 'Microsoft.Resources/deployments', 'hq-fgt-deploy'), '2025-04-01').outputs.publicIpMgmt.value]"
+    },
+    "branchFgtMgmtIp": {
+      "type": "string",
+      "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('branchConfig').resourceGroupName), 'Microsoft.Resources/deployments', 'branch-fgt-deploy'), '2025-04-01').outputs.publicIpMgmt.value]"
+    }
+  }
+}

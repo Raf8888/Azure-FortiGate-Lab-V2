@@ -10,10 +10,10 @@
 #>
 
 param (
-    [string]$HqRgName = "rg-hq-01",
-    [string]$BranchRgName = "rg-branch-01",
+    [string]$HqRgName = "rg-hq-02",
+    [string]$BranchRgName = "rg-branch-02",
     [string]$HqVmName = "vm-hq-01",
-    [string]$BranchVmInfo = "10.200.2.4" # Internal IP of Branch VM
+    [string]$BranchVmName = "vm-branch-01"
 )
 
 # Configuration - Should match global.json
@@ -27,6 +27,18 @@ function Write-Red ($text) { Write-Host $text -ForegroundColor Red }
 function Write-Yellow ($text) { Write-Host $text -ForegroundColor Yellow }
 
 Write-Host "Starting Lab Verification..."
+
+# Retrieve Branch VM IP
+Write-Host "Fetching Branch VM IP..."
+try {
+    $BranchVmInfo = az vm show -g $BranchRgName -n $BranchVmName -d --query privateIps -o tsv
+    if (-not $BranchVmInfo) { throw "IP not found" }
+    Write-Host "Branch VM IP: $BranchVmInfo" -ForegroundColor Cyan
+}
+catch {
+    Write-Error "Failed to get Branch VM IP. Is deployment complete?"
+    exit 1
+}
 
 # 1. Connectivity Test
 function Test-LabConnectivity {

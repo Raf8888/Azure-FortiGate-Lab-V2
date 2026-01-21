@@ -1,6 +1,6 @@
 {
     "siteName": "Branch",
-    "resourceGroupName": "rg-branch-01",
+    "resourceGroupName": "rg-branch-02",
     "vnetName": "vnet-branch-01",
     "vnetCidr": "10.200.0.0/16",
     "subnets": [

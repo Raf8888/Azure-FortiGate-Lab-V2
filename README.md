@@ -17,7 +17,7 @@ A fully automated, self-healing Azure FortiGate VPN Lab environment (HQ and Bran
 2.  **Deploy**
     ```bash
     cd scripts
-    az deployment sub create --name "afv2-deploy" --location eastus --template-file main.bicep
+    PowerShell -ExecutionPolicy Bypass -File .\deploy.ps1
     ```
 3.  **Verify**
     ```powershell

@@ -3,7 +3,8 @@
     "location": "eastus",
     "adminUsername": "azureadmin",
     "adminPassword": "Password1234!",
-    "vmSize": "Standard_B2s",
+    "vmSize": "Standard_F4s_v2",
+    "fgtImageSku": "fortinet_fg-vm_payg_2023",
     "allowedMgmtIps": [
         "0.0.0.0/0"
     ]

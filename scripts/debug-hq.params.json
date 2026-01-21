@@ -1,0 +1,58 @@
+{
+    "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+    "contentVersion": "1.0.0.0",
+    "parameters": {
+        "siteName": {
+            "value": "HQ"
+        },
+        "location": {
+            "value": "eastus"
+        },
+        "vnetName": {
+            "value": "vnet-hq-01"
+        },
+        "vnetCidr": {
+            "value": "10.0.0.0/16"
+        },
+        "subnets": {
+            "value": [
+                {
+                    "name": "External",
+                    "properties": {
+                        "addressPrefix": "10.0.1.0/24"
+                    }
+                },
+                {
+                    "name": "Internal",
+                    "properties": {
+                        "addressPrefix": "10.0.2.0/24"
+                    }
+                },
+                {
+                    "name": "Hasync",
+                    "properties": {
+                        "addressPrefix": "10.0.3.0/24"
+                    }
+                },
+                {
+                    "name": "Mgmt",
+                    "properties": {
+                        "addressPrefix": "10.0.4.0/24"
+                    }
+                }
+            ]
+        },
+        "adminUsername": {
+            "value": "azureadmin"
+        },
+        "adminPassword": {
+            "value": "Password1234!"
+        },
+        "vmSize": {
+            "value": "Standard_F4s_v2"
+        },
+        "fgtImageSku": {
+            "value": "fortinet_fg-vm_payg_2023"
+        }
+    }
+}
